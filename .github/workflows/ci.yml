@@ -12,9 +12,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Test on the Python of the collector image, so a base image bump (Dependabot) is tested too.
+      - name: Python version of the collector image
+        id: py
+        run: |
+          v=$(sed -nE 's/^FROM python:([0-9]+\.[0-9]+)-alpine.*/\1/p' collector/Dockerfile)
+          [[ -n "$v" ]] || { echo "::error::no python:X.Y-alpine base in collector/Dockerfile"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: ${{ steps.py.outputs.version }}
       - name: Collector tests
         run: python -m unittest discover -s tests -v
       - name: Webmin module tests
