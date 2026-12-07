@@ -22,7 +22,8 @@ python3 "$here/make_sample.py" "$tmp/status.json"
 "$here/render.sh" "$tmp/status.json" > "$tmp/page.html" 2> "$tmp/err"
 [ ! -s "$tmp/err" ] || { cat "$tmp/err"; fail "warnings while rendering"; }
 for want in "server-game-android" "android-instrumented" "No online runner has these labels" \
-	"2 matching runner(s), all busy" "Disk: ci-store" "devstack-runner-health-android-1" "4712 / 5000"; do
+	"2 matching runner(s), all busy" "Disk: ci-store" "devstack-runner-health-android-1" "4712 / 5000" \
+	"acme/website &middot; Pages"; do
 	grep -qF "$want" "$tmp/page.html" || fail "page lacks: $want"
 done
 grep -q "was last updated" "$tmp/page.html" && fail "fresh status shown as stale"

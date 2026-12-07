@@ -169,9 +169,10 @@ def _runner_record(r: dict) -> dict:
     }
 
 
-def _job_record(job: dict, run: dict) -> dict:
+def _job_record(job: dict, run: dict, repo: str) -> dict:
     return {
         "id": job.get("id"),
+        "repo": repo,
         "name": job.get("name"),
         "status": job.get("status"),
         "workflow": run.get("name") or job.get("workflow_name"),
@@ -198,18 +199,14 @@ def collect_repo(gh: GitHub, repo: str) -> dict:
         for status in ("queued", "in_progress"):
             for run in gh.get(f"{base}/runs", {"status": status, "per_page": 50}).get("workflow_runs", []):
                 runs[run["id"]] = run
-        by_runner = {r["name"]: r for r in scope["runners"]}
         for run in runs.values():
             jobs = gh.get(f"{base}/runs/{run['id']}/jobs", {"filter": "latest", "per_page": 100})
             for job in jobs.get("jobs", []):
-                rec = _job_record(job, run)
+                rec = _job_record(job, run, repo)
                 if job.get("status") in ("queued", "waiting", "pending", "requested"):
                     scope["queued"].append(rec)
                 elif job.get("status") == "in_progress":
                     scope["running"].append(rec)
-                    runner = by_runner.get(job.get("runner_name") or "")
-                    if runner is not None:
-                        runner["job"] = rec
     except GitHubError as err:
         scope["error"] = str(err)
         log.warning("%s: %s", repo, err)
@@ -226,6 +223,26 @@ def collect_org(gh: GitHub, org: str) -> dict:
         scope["error"] = str(err)
         log.warning("%s: %s", org, err)
     return scope
+
+
+def attach_jobs(scopes: list[dict]) -> None:
+    """Put each running job on the runner that runs it.
+
+    Jobs are only listed per repository, but the runner may be registered on the
+    repository or on its owner organization; GitHub reports it by name, which is
+    unique within either scope. The repository's own runners win a name clash.
+    """
+    org_runners = {s["name"].lower(): {r["name"]: r for r in s["runners"]}
+                   for s in scopes if s["type"] == "org"}
+    for s in scopes:
+        if s["type"] != "repo":
+            continue
+        owner = s["name"].split("/", 1)[0].lower()
+        pool = {**org_runners.get(owner, {}), **{r["name"]: r for r in s["runners"]}}
+        for rec in s["running"]:
+            runner = pool.get(rec.get("runner_name") or "")
+            if runner is not None:
+                runner["job"] = rec
 
 
 # --------------------------------------------------------------------------
@@ -383,6 +400,7 @@ def collect(args: argparse.Namespace, gh: GitHub, docker: Docker | None,
         futures = [pool.submit(collect_org, gh, o) for o in orgs]
         futures += [pool.submit(collect_repo, gh, r) for r in repos]
         scopes = [f.result() for f in futures]
+    attach_jobs(scopes)
 
     errors = [f"{s['name']}: {s['error']}" for s in scopes if s["error"]]
     containers = None

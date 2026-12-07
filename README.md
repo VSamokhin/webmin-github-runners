@@ -125,7 +125,7 @@ Who can open the page is controlled the usual way, under **Webmin → Webmin Use
 
 ## What the states mean
 
-- **Busy**: the runner is running a job. The job is shown when it belongs to a watched repository.
+- **Busy**: the runner is running a job. The job is shown when it belongs to a watched repository (in `GHR_REPOS`), for repository runners and for runners of the repository's organization alike.
 - **Idle**: online and waiting for work.
 - **Offline**: registered but not connected; the machine or container is down, asleep or lost its registration.
 - Queued job **"N matching runner(s), all busy"**: it will start when one frees up.
@@ -143,7 +143,7 @@ The JSON written by the collector is a stable interface (`"schema": 1`), so you 
 | "status file does not exist" | The collector isn't running, or writes elsewhere. Check its log and the path in Module Config. |
 | `HTTP 403 Resource not accessible` for a repository | The token lacks **Administration: Read** on that repository, or the repository isn't selected in the token. |
 | `HTTP 401` | Token expired or wrong. |
-| A busy runner shows "Job not visible" | It's running a job of a repository you don't watch, or GitHub hasn't reported the job yet. |
+| A busy runner shows "Job not visible" | It's running a job of a repository you don't watch (add it to `GHR_REPOS`; listing an organization in `GHR_ORGS` covers its runners, not its jobs), or GitHub hasn't reported the job yet. Collectors up to 0.1.2 never showed the jobs of organization runners. |
 | No containers table | `GHR_DOCKER_HOST` is unset, or `GHR_DOCKER_FILTER` matches nothing. |
 
 ## Development

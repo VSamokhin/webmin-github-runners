@@ -21,7 +21,7 @@ def runner(name, status, busy, labels, job=None, os_="Linux"):
 
 
 def job(name, wf, branch, labels, created, started=None, status="in_progress", repo="acme/game", runner=None):
-    return {"id": abs(hash(name + wf)) % 10**8, "name": name, "status": status, "workflow": wf,
+    return {"id": abs(hash(name + wf)) % 10**8, "repo": repo, "name": name, "status": status, "workflow": wf,
             "branch": branch, "event": "push", "labels": ["self-hosted"] + labels, "runner_name": runner,
             "created_at": created, "started_at": started,
             "url": f"https://github.com/{repo}/actions/runs/1/job/2", "run_url": f"https://github.com/{repo}/actions/runs/1"}
@@ -29,6 +29,7 @@ def job(name, wf, branch, labels, created, started=None, status="in_progress", r
 
 a_job = job("android-instrumented", "CI", "main", ["android"], ago(minutes=7), ago(minutes=6), runner="server-game-android")
 b_job = job("gates", "CI", "feature/login", ["android"], ago(minutes=21), ago(minutes=19), repo="acme/health-app", runner="server-health-android")
+c_job = job("deploy", "Pages", "main", ["general"], ago(minutes=3), ago(minutes=3), repo="acme/website", runner="org-general-1")
 scopes = [
     {"type": "repo", "name": "acme/game", "url": "https://github.com/acme/game", "error": None,
      "runners": [runner("server-game", "online", False, ["server", "general"]),
@@ -45,6 +46,9 @@ scopes = [
      "queued": [job("ios-ui-tests", "CI", "feature/login", ["apple"], ago(minutes=14), status="queued", repo="acme/health-app")]},
     {"type": "repo", "name": "acme/website", "url": "https://github.com/acme/website", "error": None,
      "runners": [runner("server-website", "online", False, ["server", "general"])],
+     "running": [c_job], "queued": []},
+    {"type": "org", "name": "acme", "url": "https://github.com/acme", "error": None,
+     "runners": [runner("org-general-1", "online", True, ["general"], c_job)],
      "running": [], "queued": []},
 ]
 runners = [r for s in scopes for r in s["runners"]]
@@ -53,7 +57,7 @@ status = {
     "summary": {"runners": len(runners), "online": sum(r["status"] == "online" for r in runners),
                 "busy": sum(r["busy"] for r in runners), "offline": sum(r["status"] != "online" for r in runners),
                 "idle": sum(r["status"] == "online" and not r["busy"] for r in runners),
-                "queued_jobs": 2, "running_jobs": 2},
+                "queued_jobs": 2, "running_jobs": 3},
     "scopes": scopes,
     "containers": [
         {"id": "1", "name": "devstack-runner-game-1", "image": "runner:2.338", "state": "running", "status": "Up 2 days",
