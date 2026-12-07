@@ -81,10 +81,10 @@ Check that it works: `cat /var/lib/ghrunners/status.json`, or look at the collec
 
 ### 3. Install the Webmin module
 
-Download `ghrunners.wbm.gz` from the [latest release](https://github.com/VSamokhin/webmin-github-runners/releases/latest), then either:
+Download `ghrunners-X.Y.Z.wbm.gz` from the [latest release](https://github.com/VSamokhin/webmin-github-runners/releases/latest), then either:
 
-- in Webmin: **Webmin → Webmin Configuration → Webmin Modules → Install Module**, either *From uploaded file* or *From HTTP or FTP URL* with `https://github.com/VSamokhin/webmin-github-runners/releases/latest/download/ghrunners.wbm.gz`, or
-- on the command line: `sudo /usr/share/webmin/install-module.pl ghrunners.wbm.gz`
+- in Webmin: **Webmin → Webmin Configuration → Webmin Modules → Install Module**, either *From uploaded file* or *From HTTP or FTP URL* with the file's link from the release, such as `https://github.com/VSamokhin/webmin-github-runners/releases/download/vX.Y.Z/ghrunners-X.Y.Z.wbm.gz`, or
+- on the command line: `sudo /usr/share/webmin/install-module.pl ghrunners-X.Y.Z.wbm.gz`
 
 Refresh the menu (**Refresh Modules**, or reload the page). The module appears as **System → GitHub Actions Runners**. If the collector writes somewhere other than `/var/lib/ghrunners/status.json`, set the path under **Module Config**.
 
@@ -151,7 +151,7 @@ The JSON written by the collector is a stable interface (`"schema": 1`), so you 
 ```sh
 python3 -m unittest discover -s tests   # collector, against fake GitHub and Docker APIs
 tests/test_module.sh                     # module syntax and rendering, using a Webmin stub
-./build.sh                               # dist/ghrunners.wbm.gz
+./build.sh                               # dist/ghrunners-<version>.wbm.gz
 ruff check .                             # Python lint, incl. security rules (ruff.toml)
 perlcritic webmin/ghrunners/*.cgi webmin/ghrunners/*.pl   # Perl lint (.perlcriticrc)
 shellcheck build.sh tests/*.sh && actionlint              # shell scripts and workflows
@@ -168,7 +168,7 @@ You choose when to release and which version:
 
 - [Release Drafter](.github/workflows/release-drafter.yml) keeps one draft release for `main`, with the merged pull requests as notes. It proposes the next version from their labels (`major`; `minor` or `feature`; anything else is a patch). Pull requests are labelled from their branch prefix (`feature/`, `bugfix/`, `chore/`) or their Conventional Commits title (`feat:`, `fix:`, `chore:`, ...).
 - To release, open the draft under **Releases**, change its tag if you want another version (`vX.Y.Z`), and publish it.
-- Publishing runs the [release workflow](.github/workflows/release.yml): it stamps the version into `module.info` and the collector, runs the tests, attaches `ghrunners.wbm.gz` to the release and publishes the collector image to `ghcr.io/vsamokhin/ghrunners-collector` (`X.Y.Z`, `X.Y`, `latest`). **Run workflow** on it rebuilds the latest release, or a tag you name.
+- Publishing runs the [release workflow](.github/workflows/release.yml): it stamps the version into `module.info` and the collector, runs the tests, attaches `ghrunners-X.Y.Z.wbm.gz` to the release and publishes the collector image to `ghcr.io/vsamokhin/ghrunners-collector` (`X.Y.Z`, `X.Y`, `latest`). **Run workflow** on it rebuilds the latest release, or a tag you name.
 
 The versions in the repository are not bumped by hand; the release tag decides.
 
