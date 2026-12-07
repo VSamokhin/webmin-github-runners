@@ -1,3 +1,6 @@
+---- Changes since 0.1.2 ----
+Busy organization runners now show their current job (they always showed
+"Job not visible" before), with the job's repository next to the workflow.
 ---- Changes since 0.1.1 ----
 Host resources (CPU load, memory, disks) are now the first section and are
 shown as ring gauges.

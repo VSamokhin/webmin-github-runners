@@ -148,7 +148,10 @@ foreach my $r (@runners) {
 	if ($j) {
 		$job = &ui_link($j->{'url'}, &html_escape($j->{'name'}), undef,
 				"target='_blank'").
-		       " <small>(".&html_escape($j->{'workflow'}).
+		       " <small>(".
+		       ($j->{'repo'} && lc($j->{'repo'}) ne lc($r->{'scope'}->{'name'}) ?
+			&html_escape($j->{'repo'})." &middot; " : "").
+		       &html_escape($j->{'workflow'}).
 		       ($j->{'branch'} ? " &middot; ".&html_escape($j->{'branch'}) : "").
 		       ")</small>";
 		}

@@ -42,6 +42,9 @@ GITHUB = {
         {"id": 100, "name": "android-tests", "status": "in_progress", "runner_name": "srv-game-android",
          "labels": ["self-hosted", "android"], "created_at": NOW, "started_at": NOW,
          "html_url": "https://github.com/acme/game/actions/runs/10/job/100"},
+        {"id": 102, "name": "unit-tests", "status": "in_progress", "runner_name": "org-general-1",
+         "labels": ["self-hosted", "general"], "created_at": NOW, "started_at": NOW,
+         "html_url": "https://github.com/acme/game/actions/runs/10/job/102"},
         {"id": 101, "name": "lint", "status": "completed", "runner_name": "srv-game",
          "labels": ["self-hosted", "general"], "created_at": NOW, "started_at": NOW}]},
     "/repos/acme/game/actions/runs/11/jobs": {"jobs": [
@@ -52,6 +55,9 @@ GITHUB = {
          "labels": ["self-hosted", "apple"], "created_at": NOW, "started_at": None}]},
     "/orgs/acme-org/actions/runners": {"total_count": 1, "runners": [
         runner(5, "org-runner", "online", False, ["self-hosted", "Linux", "X64"])]},
+    "/orgs/acme/actions/runners": {"total_count": 2, "runners": [
+        runner(6, "org-general-1", "online", True, ["self-hosted", "Linux", "X64", "general"]),
+        runner(7, "org-general-2", "online", True, ["self-hosted", "Linux", "X64", "general"])]},
 }
 
 DOCKER = {
@@ -150,7 +156,7 @@ class CollectorTest(unittest.TestCase):
 
     def run_collector(self, *extra):
         out = os.path.join(self.tmp.name, "out", "status.json")
-        argv = ["--once", "--repos", "acme/game, acme/private", "--orgs", "acme-org",
+        argv = ["--once", "--repos", "acme/game, acme/private", "--orgs", "acme-org, acme",
                 "--token", "test-token", "--api-url", f"http://127.0.0.1:{self.gh.server_port}",
                 "--output", out, "--docker-host", f"unix://{self.sock}",
                 "--docker-filter", "^runner", "--disks", f"tmp={self.tmp.name}", "--log-level", "ERROR",
@@ -163,9 +169,9 @@ class CollectorTest(unittest.TestCase):
         st = self.run_collector()
         self.assertEqual(st["schema"], 1)
         s = st["summary"]
-        self.assertEqual((s["runners"], s["online"], s["busy"], s["idle"], s["offline"]), (4, 3, 1, 2, 1))
+        self.assertEqual((s["runners"], s["online"], s["busy"], s["idle"], s["offline"]), (6, 5, 3, 2, 1))
         self.assertEqual(s["queued_jobs"], 2)
-        self.assertEqual(s["running_jobs"], 1)
+        self.assertEqual(s["running_jobs"], 2)
 
         scopes = {sc["name"]: sc for sc in st["scopes"]}
         game = scopes["acme/game"]
@@ -179,6 +185,14 @@ class CollectorTest(unittest.TestCase):
         self.assertIn("HTTP 403", scopes["acme/private"]["error"])
         self.assertTrue(any("acme/private" in e for e in st["errors"]))
         self.assertEqual(scopes["acme-org"]["type"], "org")
+
+        # Org runners get the jobs of their org's repositories; a job of a repo
+        # outside the watched list stays invisible.
+        org = {r["name"]: r for r in scopes["acme"]["runners"]}
+        self.assertEqual(org["org-general-1"]["job"]["name"], "unit-tests")
+        self.assertEqual(org["org-general-1"]["job"]["repo"], "acme/game")
+        self.assertIsNone(org["org-general-2"]["job"])
+        self.assertTrue(all(r["job"] is None for r in scopes["acme-org"]["runners"]))
 
         names = [c["name"] for c in st["containers"]]
         self.assertEqual(sorted(names), ["runner-game", "runner-old"])
