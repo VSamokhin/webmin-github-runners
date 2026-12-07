@@ -1,7 +1,7 @@
 # Builds a release when you publish the draft that Release Drafter keeps
 # (release-drafter.yml). The version is the release tag (vX.Y.Z): it is stamped
 # into module.info and the collector, the module is attached to the release as
-# ghrunners.wbm.gz and the collector image is pushed to GHCR. "Run workflow"
+# ghrunners-X.Y.Z.wbm.gz and the collector image is pushed to GHCR. "Run workflow"
 # rebuilds the latest release, or a tag you name.
 name: Release
 on:
@@ -67,7 +67,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
-        run: gh release upload "$TAG" dist/ghrunners.wbm.gz --clobber --repo "$GITHUB_REPOSITORY"
+          V: ${{ steps.v.outputs.version }}
+        run: gh release upload "$TAG" "dist/ghrunners-$V.wbm.gz" --clobber --repo "$GITHUB_REPOSITORY"
       - name: Collector image
         env:
           V: ${{ steps.v.outputs.version }}
